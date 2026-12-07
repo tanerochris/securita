@@ -51,16 +51,27 @@ def _database() -> Check:
 
 
 def _model_key() -> Check:
-    from security_agent.config import get_settings
+    from security_agent.control.agent_settings import agent_status
 
-    if get_settings().model_api_key:
-        return Check("model-api-key", True, "set", False, "")
+    status = agent_status()
+    if status.get("configured"):
+        entry = status.get("label") or status.get("strategy") or "agent"
+        model = status.get("model") or ""
+        if status.get("needs_key") and not status.get("has_key"):
+            return Check(
+                "agent",
+                False,
+                f"{entry} selected but no API key stored",
+                False,
+                "paste the provider key in Settings → Agent",
+            )
+        return Check("agent", True, f"{entry} / {model}".rstrip(" /"), False, "")
     return Check(
-        "model-api-key",
+        "agent",
         False,
-        "unset: AI-written patches/summaries fall back to templates",
+        "unset: AI steps fail loud and runs park until configured",
         False,
-        "set MODEL_API_KEY in .env for full AI function",
+        "pick a provider + model in Settings → Agent",
     )
 
 
